@@ -35,13 +35,13 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>\\s*([\\s\\S]*?)\\s*</script>", html)
-          if not scripts:
+          start = html.rfind("<script>")
+          end = html.rfind("</script>")
+          if start < 0 or end <= start:
               raise SystemExit("No generated inline game script found")
-          Path("/tmp/olf-game.js").write_text("\\n".join(scripts), encoding="utf-8")
-          print(f"Extracted {len(scripts)} inline script block(s)")
+          Path("/tmp/olf-game.js").write_text(html[start + 8:end], encoding="utf-8")
+          print("Extracted generated game JavaScript")
           PY
           node --check /tmp/olf-game.js
 
