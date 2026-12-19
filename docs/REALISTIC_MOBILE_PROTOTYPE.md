@@ -11,7 +11,7 @@ This work is being developed on `feature/realistic-1x1-mobile-prototype`, isolat
 This is a first gameplay tuning pass, not a complete finished game or an APK. The repository currently runs a Three.js game inside its Android WebView shell. It is not a Godot or Unreal project, so this branch keeps the existing working runtime and Android packaging.
 
 ## Map size
-The phrase “1x1” is interpreted provisionally as a 1 km × 1 km playable map. Do not shrink or rescale the existing heightmaps/world data until a dedicated 1 km map dataset is generated and its settlements, roads, water, collision grid and minimap are rebuilt consistently. Existing maps remain unchanged in this pass.
+Confirmed target: a 1 km × 1 km (1 km²) playable combat sector. The current implementation bounds the on-foot player to a 500 m half-extent square centred on the selected map's authored spawn. Existing terrain heightmaps and art assets remain intact. Vehicle boundary handling, minimap clipping, AI spawn bounds and sector-specific settlement/road placement still need dedicated integration; until then this is a bounded on-foot prototype sector, not a fully rebuilt standalone 1 km map.
 
 ## Next implementation stages
 1. Generate a real 1 km × 1 km training map from the existing licensed terrain/material assets.
