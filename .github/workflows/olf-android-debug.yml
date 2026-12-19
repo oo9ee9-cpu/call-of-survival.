@@ -28,6 +28,9 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Build updated source into the packaged game
+        run: OUT=game/index.html python3 tools/build.py
+
       - name: Package game assets
         run: |
           set -euo pipefail
