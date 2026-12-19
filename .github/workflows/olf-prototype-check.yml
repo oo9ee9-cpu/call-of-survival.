@@ -1,0 +1,54 @@
+name: OLF Prototype Checks
+
+on:
+  push:
+    branches:
+      - feature/realistic-1x1-mobile-prototype
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the game page from source modules
+        run: python3 tools/build.py
+
+      - name: Check generated JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>\\s*([\\s\\S]*?)\\s*</script>", html)
+          if not scripts:
+              raise SystemExit("No generated inline game script found")
+          Path("/tmp/olf-game.js").write_text("\\n".join(scripts), encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline script block(s)")
+          PY
+          node --check /tmp/olf-game.js
+
+      - name: Verify required prototype modules
+        run: |
+          test -s src/09_z_locomotion.js
+          test -s src/09_player.js
+          grep -q "const zone = 500" src/09_player.js
+          grep -q "realistic mobile locomotion" src/09_z_locomotion.js
+          echo "Prototype modules and 1 km player-sector guard are present."
