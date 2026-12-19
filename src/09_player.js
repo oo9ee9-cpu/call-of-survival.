@@ -230,6 +230,18 @@ function updatePlayer(dt, t) {
       }
     } else if (p.y - g > 0.55) { player.onGround = false; v.y = 0; } else p.y = damp(p.y, g, 30, dt);
   }
+  // OLF compact combat zone: a strict 1 km × 1 km square centred on this map's authored spawn.
+  // Keep the original terrain/maps intact; the playable arena is a bounded sector inside them.
+  const zone = 500;
+  const spawn = WORLD.data && WORLD.data.spawn;
+  if (spawn) {
+    const minX = spawn.x - zone, maxX = spawn.x + zone;
+    const minZ = spawn.z - zone, maxZ = spawn.z + zone;
+    if (p.x < minX) { p.x = minX; v.x = Math.max(0, v.x); }
+    else if (p.x > maxX) { p.x = maxX; v.x = Math.min(0, v.x); }
+    if (p.z < minZ) { p.z = minZ; v.z = Math.max(0, v.z); }
+    else if (p.z > maxZ) { p.z = maxZ; v.z = Math.min(0, v.z); }
+  }
   player.inside = buildingAt(p.x, p.z, p.y);
   const before = Math.floor(player.stepPhase);
   player.stepPhase += dt * hs / (player.sprinting ? 1.9 : 1.45);
