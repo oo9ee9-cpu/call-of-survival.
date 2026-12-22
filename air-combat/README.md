@@ -24,3 +24,6 @@ The `.github/workflows/sky-front-android.yml` workflow packages this standalone 
 - Radar display, multiple aircraft selection, player-vs-player networking, missions, sound, detailed terrain, damage parts, and performance profiling remain future stages.
 - Air-defence and missile behavior are simplified gameplay simulation, not real-world weapon guidance.
 - The APK workflow has to complete successfully before an APK can be called ready. It is a debug build and has not yet been tested on a physical Android device.
+
+
+Runtime dependency: the matching Three.js r128 GLTFLoader is bundled under `cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js` and packaged with the Android assets for offline model loading.
