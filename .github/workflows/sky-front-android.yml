@@ -39,10 +39,10 @@ jobs:
           from pathlib import Path
           import re
           html = Path('air-combat/index.html').read_text()
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html)
           if not scripts:
               raise SystemExit('No inline game script found')
-          Path('/tmp/sky-front.js').write_text('\\n'.join(scripts))
+          Path('/tmp/sky-front.js').write_text('\n'.join(scripts))
           required = [
               'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
               'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js',
