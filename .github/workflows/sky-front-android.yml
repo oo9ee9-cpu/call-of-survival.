@@ -56,7 +56,7 @@ jobs:
           cp -r cdn android/app/src/main/assets/cdn
           cp -r game android/app/src/main/assets/game
           cp air-combat/index.html android/app/src/main/assets/game/index.html
-          echo "GAME_VERSION=sky-front-0.1.0" >> "$GITHUB_ENV"
+          echo "GAME_VERSION=2" >> "$GITHUB_ENV"
 
       - name: Build SKY FRONT Debug APK
         run: |
