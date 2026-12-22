@@ -1,0 +1,72 @@
+name: SKY FRONT Android Debug APK
+
+on:
+  push:
+    branches:
+      - feature/air-combat-1x1
+    paths:
+      - 'air-combat/**'
+      - '.github/workflows/sky-front-android.yml'
+      - 'android/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sky-front-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate SKY FRONT JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('air-combat/index.html').read_text()
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html)
+          if not scripts:
+              raise SystemExit('No inline game script found')
+          Path('/tmp/sky-front.js').write_text('\\n'.join(scripts))
+          if '../cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js' not in html:
+              raise SystemExit('Expected local Three.js asset path missing')
+          print('HTML and local Three.js reference validated')
+          PY
+          node --check /tmp/sky-front.js
+
+      - name: Package SKY FRONT into Android assets
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/cdn android/app/src/main/assets/game
+          cp -r cdn android/app/src/main/assets/cdn
+          cp -r game android/app/src/main/assets/game
+          cp air-combat/index.html android/app/src/main/assets/game/index.html
+          echo "GAME_VERSION=sky-front-0.1.0" >> "$GITHUB_ENV"
+
+      - name: Build SKY FRONT Debug APK
+        run: |
+          cd android
+          gradle :app:assembleDebug -PgameVersion="$GAME_VERSION" --no-daemon --stacktrace
+
+      - name: Publish SKY FRONT APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKY-FRONT-Android-Debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
