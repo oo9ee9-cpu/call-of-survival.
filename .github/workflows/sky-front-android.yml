@@ -32,31 +32,53 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Validate SKY FRONT JavaScript
+      - name: Validate SKY FRONT runtime
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import re
           html = Path('air-combat/index.html').read_text()
-          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html)
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html)
           if not scripts:
               raise SystemExit('No inline game script found')
-          Path('/tmp/sky-front.js').write_text('\n'.join(scripts))
-          if '../cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js' not in html:
-              raise SystemExit('Expected local Three.js asset path missing')
-          print('HTML and local Three.js reference validated')
+          Path('/tmp/sky-front.js').write_text('\\n'.join(scripts))
+          required = [
+              'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js',
+              'assets/tex/ter_albedo_512.jpg'
+          ]
+          for item in required:
+              if item not in html:
+                  raise SystemExit('Missing runtime reference: ' + item)
+          for item in [
+              Path('cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'),
+              Path('cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js'),
+              Path('game/assets/tex/ter_albedo_512.jpg')
+          ]:
+              if not item.is_file():
+                  raise SystemExit('Missing bundled runtime asset: ' + str(item))
+          print('Runtime scripts and required assets validated')
           PY
           node --check /tmp/sky-front.js
 
-      - name: Package SKY FRONT into Android assets
+      - name: Package minimal SKY FRONT assets
         run: |
           set -euo pipefail
-          mkdir -p android/app/src/main/assets
-          rm -rf android/app/src/main/assets/cdn android/app/src/main/assets/game
-          cp -r cdn android/app/src/main/assets/cdn
-          cp -r game android/app/src/main/assets/game
-          cp air-combat/index.html android/app/src/main/assets/game/index.html
-          echo "GAME_VERSION=2" >> "$GITHUB_ENV"
+          ASSETS=android/app/src/main/assets
+          rm -rf "$ASSETS"
+          mkdir -p "$ASSETS/cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders"
+          mkdir -p "$ASSETS/game/assets/tex"
+          cp cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js "$ASSETS/cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          cp cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js "$ASSETS/cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"
+          cp game/assets/tex/ter_albedo_512.jpg "$ASSETS/game/assets/tex/ter_albedo_512.jpg"
+          cp air-combat/index.html "$ASSETS/game/index.html"
+          cat > "$ASSETS/game/version.json" <<'JSON'
+          {"v":20,"shell":2,"ref":"be95c20ca68aa81c7d069ac0f72779728b3ce84c","bytes":0,"files":{}}
+          JSON
+          echo "GAME_VERSION=20" >> "$GITHUB_ENV"
+          echo "Minimal packaged assets:"
+          du -ah "$ASSETS" | sort -h | tail -15
 
       - name: Build SKY FRONT Debug APK
         run: |
