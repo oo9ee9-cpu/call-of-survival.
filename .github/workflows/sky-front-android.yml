@@ -44,8 +44,8 @@ jobs:
               raise SystemExit('No inline game script found')
           Path('/tmp/sky-front.js').write_text('\n'.join(scripts))
           required = [
-              'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-              'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js',
+              '../cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+              '../cdn/cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js',
               'assets/tex/ter_albedo_512.jpg'
           ]
           for item in required:
