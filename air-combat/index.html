@@ -15,10 +15,35 @@ island(-250,0,0x657b4d);island(250,0,0x777b59);
 function box(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function airport(x,team){let g=new THREE.Group();g.position.set(x,7,0);scene.add(g);box(g,0,1,0,270,1,42,runway);for(let i=-120;i<130;i+=22)box(g,i,1.7,0,10,.3,1,white);box(g,0,4,75,95,8,45,dark);box(g,-115,2,70,55,4,38,team===0?blue:red);for(let i=0;i<12;i++){let t=new THREE.Mesh(new THREE.CylinderGeometry(2,3,10,8),white);t.position.set(-100+i*18,6,120+(i%2)*12);g.add(t)}return g}
 airport(-340,0);airport(340,1);
-// Import available repository GLTF assets (vehicles and soldiers); fighter aircraft assets are not present in this repository.
+// Repository assets are wrapped glTF 2.0 JSON plus a base64 binary buffer.
+// Attach the embedded buffer as a data URI before parsing; GLTFLoader.load() cannot read this wrapper directly.
 const gltfLoader=new THREE.GLTFLoader();
-function loadBaseAsset(file,position,scale,rotationY=0){gltfLoader.load('../game/assets/models/'+file+'.json',g=>{const model=g.scene;model.position.set(position[0],position[1],position[2]);model.scale.setScalar(scale);model.rotation.y=rotationY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model)},undefined,err=>console.warn('Asset load failed:',file,err))}
-for(let side of [-1,1]){loadBaseAsset('uaz',[side*350,8,-78],7,side<0?Math.PI:0);loadBaseAsset('uaz_lo',[side*300,8,82],6,side<0?Math.PI:0);loadBaseAsset('soldier',[side*315,8,-42],.11,side<0?Math.PI:0);loadBaseAsset('hunter',[side*370,8,42],.11,side<0?Math.PI:0)}
+const assetCache=new Map();
+async function loadBaseAsset(file,position,scale,rotationY=0){
+  const key=file;
+  try{
+    let promise=assetCache.get(key);
+    if(!promise){
+      promise=fetch('../game/assets/models/'+file+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(wrapper=>{
+        if(!wrapper.gltf||!wrapper.bin)throw new Error('Unsupported model wrapper');
+        const gltf=wrapper.gltf;
+        if(gltf.buffers&&gltf.buffers.length&&!gltf.buffers[0].uri)gltf.buffers[0].uri='data:application/octet-stream;base64,'+wrapper.bin;
+        return new Promise((resolve,reject)=>gltfLoader.parse(JSON.stringify(gltf),'../game/assets/models/',resolve,reject));
+      });
+      assetCache.set(key,promise);
+    }
+    const result=await promise,model=result.scene.clone(true);
+    model.position.set(position[0],position[1],position[2]);model.scale.setScalar(scale);model.rotation.y=rotationY;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}});
+    scene.add(model);return model;
+  }catch(err){console.warn('Asset load failed:',file,err);return null}
+}
+for(let side of [-1,1]){
+  loadBaseAsset('uaz',[side*350,8,-78],7,side<0?Math.PI:0);
+  loadBaseAsset('uaz_lo',[side*300,8,82],6,side<0?Math.PI:0);
+  loadBaseAsset('soldier',[side*315,8,-42],.11,side<0?Math.PI:0);
+  loadBaseAsset('hunter',[side*370,8,42],.11,side<0?Math.PI:0);
+}
 
 function tree(x,z){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2,10,6),mat(0x59452d));trunk.position.y=5;g.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(8,22,7),mat(0x315c38));crown.position.y=19;g.add(crown);g.position.set(x,6,z);scene.add(g)}
 for(let i=0;i<170;i++){let side=Math.random()<.5?-1:1,x=side*(250+Math.random()*185),z=(Math.random()-.5)*570;if((Math.abs(x-side*250)/238)**2+(z/330)**2<.88)tree(x,z)}
